@@ -83,12 +83,12 @@ function applyLayers() {
   }
 }
 
-const noteText = () => `Lapisan peta: ${SOURCE}, dimuat ${wib(new Date().toISOString())}. ${DISCLAIMER} Peta dasar © OpenStreetMap contributors.`;
+const noteText = () => `Lapisan peta: ${SOURCE}, dimuat ${wib(new Date().toISOString())}. ${DISCLAIMER} Peta dasar © OpenStreetMap contributors, � CARTO.`;
 
 function updateMap(v, g) {
   if (!map) {
     map = L.map("map", { minZoom: 7, maxZoom: 14 });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors", maxZoom: 14 }).addTo(map);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors, � CARTO", maxZoom: 14 }).addTo(map);
     group = L.layerGroup().addTo(map);
     applyLayers();
   }
