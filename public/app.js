@@ -88,7 +88,7 @@ const noteText = () => `Lapisan peta: ${SOURCE}, dimuat ${wib(new Date().toISOSt
 function updateMap(v, g) {
   if (!map) {
     map = L.map("map", { minZoom: 7, maxZoom: 14 });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png", { attribution: "Â© OpenStreetMap contributors, ©© CARTO", maxZoom: 14 }).addTo(map);
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { attribution: "Â© OpenStreetMap contributors, ©© CARTO", maxZoom: 14 }).addTo(map);
     group = L.layerGroup().addTo(map);
     applyLayers();
   }
