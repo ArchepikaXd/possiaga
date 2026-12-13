@@ -1,4 +1,4 @@
-import { $, el, wib, api, renderFacts, SOURCE, DISCLAIMER } from "/common.js";
+﻿import { $, el, wib, api, renderFacts, SOURCE, DISCLAIMER } from "/common.js";
 
 let map = null, group = null, villages = [], volcanoes = [], mapCfg = null;
 const overlays = [];
@@ -83,12 +83,12 @@ function applyLayers() {
   }
 }
 
-const noteText = () => `Lapisan peta: ${SOURCE}, dimuat ${wib(new Date().toISOString())}. ${DISCLAIMER} Peta dasar © OpenStreetMap contributors, � CARTO.`;
+const noteText = () => `Lapisan peta: ${SOURCE}, dimuat ${wib(new Date().toISOString())}. ${DISCLAIMER} Peta dasar Â© OpenStreetMap contributors, ©© CARTO.`;
 
 function updateMap(v, g) {
   if (!map) {
     map = L.map("map", { minZoom: 7, maxZoom: 14 });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors, � CARTO", maxZoom: 14 }).addTo(map);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png", { attribution: "Â© OpenStreetMap contributors, ©© CARTO", maxZoom: 14 }).addTo(map);
     group = L.layerGroup().addTo(map);
     applyLayers();
   }
@@ -121,7 +121,7 @@ async function loadFeeds() {
     const pr = $("press"); pr.replaceChildren();
     for (const x of f.press.items) {
       const row = el("div");
-      row.append(el("strong", "", x.title), el("div", "meta", `${wib(x.date)}${x.volcano ? ` · ${x.volcano}` : ""}`));
+      row.append(el("strong", "", x.title), el("div", "meta", `${wib(x.date)}${x.volcano ? ` Â· ${x.volcano}` : ""}`));
       if (x.url) { const a = el("a", "", "Baca di sumber"); a.href = x.url; a.target = "_blank"; a.rel = "noopener noreferrer"; row.append(a); }
       pr.append(row);
     }

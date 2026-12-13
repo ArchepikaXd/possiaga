@@ -6,3 +6,4 @@
 | Caddy (opsional) | 2 | caddyserver.com | Apache-2.0 | HTTPS otomatis |
 | Docker Engine / Compose | - | docker.com | Apache-2.0 | kemasan deploy |
 | MAGMA Open API v2, WMS, CAP | v2 | PVMBG | milik PVMBG | sumber data resmi |
+| CARTO Basemaps | - | carto.com | CC BY 3.0 | Peta dasar berbasis data OpenStreetMap |
