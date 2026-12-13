@@ -4,6 +4,7 @@ import path from "node:path";
 import { cfg } from "./config.mjs";
 import { getDb, saveDb, uid } from "./store.mjs";
 import * as magma from "./magma.mjs";
+import * as hz from "./hazard.mjs";
 import { initAuth, checkPassword, newSession, validSession, endSession, limited } from "./auth.mjs";
 
 const PUB = path.resolve("public");
@@ -13,7 +14,7 @@ const SEC = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "no-referrer",
-  "Permissions-Policy": "geolocation=(), camera=(), microphone=()",
+  "Permissions-Policy": "geolocation=(self), camera=(), microphone=()",
   ...(cfg.secureCookie ? { "Strict-Transport-Security": "max-age=31536000" } : {}),
 };
 const CHANNELS = ["Pengeras suara masjid/mushola", "Grup WhatsApp warga", "Keliling ke rumah warga", "Radio komunitas", "Lainnya"];
@@ -84,6 +85,15 @@ const server = http.createServer(async (req, res) => {
       }
       if (p === "/api/feed") return json(res, 200, { cap: magma.capFeed(), press: magma.pressItems() });
       if (p === "/api/map") return json(res, 200, magma.wmsLayers());
+      if (p === "/api/events") return json(res, 200, hz.events(url.searchParams.get("village")));
+      if (p === "/api/hazard") {
+        if (limited("h:" + ip, 20, 60_000)) return json(res, 429, { error: "Terlalu banyak permintaan" });
+        const lat = Number(url.searchParams.get("lat")), lng = Number(url.searchParams.get("lng"));
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -11.5 || lat > 6.5 || lng < 94.5 || lng > 141.5)
+          return json(res, 400, { error: "Koordinat di luar wilayah Indonesia" });
+        try { return json(res, 200, await hz.hazardAt(lat, lng)); }
+        catch { return json(res, 502, { error: "Layanan PVMBG belum dapat dijangkau" }); }
+      }
       if ((m = p.match(/^\/api\/r\/([a-f0-9]{32})$/))) {
         if (limited("r:" + ip, 60, 60_000)) return json(res, 429, { error: "Terlalu banyak permintaan" });
         for (const b of db.broadcasts) {
@@ -140,7 +150,9 @@ const server = http.createServer(async (req, res) => {
         if (!name || !kab || !prov || lat === null || lon === null || !volcano || !kind || !magma.volcanoList().items.some((i) => i.code === volcano))
           return json(res, 400, { error: "Data desa tidak lengkap atau tidak valid" });
         if (db.villages.length >= 50) return json(res, 409, { error: "Batas jumlah desa tercapai" });
-        db.villages.push({ id: uid(4), name, kab, prov, lat, lon, volcano, kind });
+        const nv = { id: uid(4), name, kab, prov, lat, lon, volcano, kind };
+        db.villages.push(nv);
+        hz.ensureProfile(nv).catch(() => {});
         saveDb();
         return json(res, 200, { ok: true });
       }
@@ -185,4 +197,5 @@ const server = http.createServer(async (req, res) => {
 const generated = initAuth();
 if (generated) console.log(`[PosSiaga] Kata sandi koordinator (dibuat otomatis, tampil sekali): ${generated}`);
 magma.startJobs();
+hz.profileAll().catch(() => {});
 server.listen(cfg.port, () => console.log(`[PosSiaga] berjalan di http://localhost:${cfg.port}`));

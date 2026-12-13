@@ -3,6 +3,7 @@ import path from "node:path";
 import { cfg } from "./config.mjs";
 import { getDb, saveDb, uid } from "./store.mjs";
 import { buildTexts } from "./packs.mjs";
+import { extraPlan } from "./hazard.mjs";
 
 const MAGMA_WEB = "https://magma.esdm.go.id/";
 const VSI_WEB = "https://vsi.esdm.go.id/";
@@ -248,6 +249,7 @@ export async function refreshOnce() {
     ];
     for (const code of watchedCodes()) plan.push([`/api/v2/volcano/var/${code}`, `var-${code}.json`]);
     if (!readSnap("volcano-list.json")) plan.push(["/api/v2/volcano/list", "volcano-list.json"]);
+    plan.push(...extraPlan());
     let ok = 0;
     for (const [p, f] of plan) {
       if (await fetchSave(p, f)) ok++;

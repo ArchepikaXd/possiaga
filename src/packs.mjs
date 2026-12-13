@@ -1,3 +1,4 @@
+import { profileLine } from "./hazard.mjs";
 const WIB = (iso) =>
   iso
     ? new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB"
@@ -7,6 +8,7 @@ const DISC = "Disampaikan relawan melalui aplikasi PosSiaga. Ini bukan peringata
 
 export function buildTexts(d, village, mode) {
   const arsip = mode === "arsip";
+  const prof = profileLine(village.profile);
   const rekom = d.report.recommendation || "(Tidak ada rekomendasi pada laporan terakhir. Periksa MAGMA Indonesia.)";
   const dist = typeof d.distanceKm === "number"
     ? `Jarak ${village.name} ke puncak: sekitar ${d.distanceKm} km (perhitungan aplikasi dari koordinat, bukan data resmi).` : "";
@@ -17,7 +19,7 @@ export function buildTexts(d, village, mode) {
     `*INFORMASI RESMI GUNUNG ${d.name.toUpperCase()}: ${d.status.toUpperCase()}*`,
     `Untuk: ${village.name}, ${village.kab}`,
     `Berlaku sejak: ${d.since}`,
-    ven, dist, "",
+    ven, dist, prof, "",
     "*Rekomendasi resmi (dikutip apa adanya):*",
     rekom, "",
     `Sumber: ${SOURCE}`,

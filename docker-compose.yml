@@ -1,0 +1,21 @@
+services:
+  possiaga:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      MAGMA_TOKEN: ${MAGMA_TOKEN:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-0}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+    volumes: ["possiaga-data:/data"]
+    restart: unless-stopped
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to possiaga:3000
+    depends_on: [possiaga]
+volumes:
+  possiaga-data: {}

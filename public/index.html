@@ -29,11 +29,26 @@
       <div id="legend" class="row"></div>
       <p id="mapnote" class="meta"></p>
     </section>
+    <section>
+      <h2>Profil bahaya titik desa dan cek lokasi</h2>
+      <div id="profil" class="card">Memuat…</div>
+      <div class="row">
+        <button id="geo" type="button">Cek lokasi saya</button>
+        <input id="lat" type="number" step="any" placeholder="Lintang" aria-label="Lintang">
+        <input id="lng" type="number" step="any" placeholder="Bujur" aria-label="Bujur">
+        <button id="cek" class="sec" type="button">Cek koordinat</button>
+      </div>
+      <p class="meta">Koordinat dikirim ke server PosSiaga lalu ke layanan publik PVMBG; tidak disimpan.</p>
+      <div id="hasil" class="card" hidden></div>
+    </section>
+    <section><h2>Kejadian gerakan tanah terbaru (tanggapan PVMBG)</h2><div id="ground" class="list"></div></section>
+    <section><h2>Kajian gempa bumi terbaru (PVMBG)</h2><div id="quake" class="list"></div></section>
     <section><h2>Peringatan CAP terbaru</h2><div id="cap" class="list"></div></section>
     <section><h2>Laporan Khusus dan klarifikasi</h2><div id="press" class="list"></div></section>
   </main>
   <footer>Sumber data: MAGMA Indonesia, PVMBG. Aplikasi ini bukan kanal peringatan resmi PVMBG.</footer>
   <script src="/vendor/leaflet/leaflet.js"></script>
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/hazard.js"></script>
 </body>
 </html>
