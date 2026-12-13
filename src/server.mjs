@@ -9,6 +9,7 @@ import { initAuth, checkPassword, newSession, validSession, endSession, limited 
 
 const PUB = path.resolve("public");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".gif": "image/gif", ".svg": "image/svg+xml" };
+const tileCache = new Map();
 const SEC = {
   "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://vsi.esdm.go.id https://server.arcgisonline.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",
@@ -84,7 +85,21 @@ const server = http.createServer(async (req, res) => {
         return d ? json(res, 200, d) : json(res, 404, { error: "Data gunung belum tersedia" });
       }
       if (p === "/api/feed") return json(res, 200, { cap: magma.capFeed(), press: magma.pressItems() });
-      if (p === "/api/map") return json(res, 200, magma.wmsLayers());
+          const tm = p.match(/^\/api\/tiles\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})\.png$/);
+    if (req.method === "GET" && tm && +tm[1] <= 15) {
+      const [, z, x, y] = tm, key = `${z}/${x}/${y}`;
+      if (tileCache.has(key)) return send(res, 200, "image/png", tileCache.get(key), { "Cache-Control": "public, max-age=86400" });
+      try {
+        let r = await fetch(`https://tile.openstreetmap.org/${key}.png`, { headers: { "User-Agent": "PosSiaga-MAGMAHack2026/1.0 (+https://github.com/ArchepikaXd/possiaga)" }, signal: AbortSignal.timeout(5000) });
+        if (!r.ok) r = await fetch(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`, { signal: AbortSignal.timeout(5000) });
+        if (!r.ok) return res.writeHead(502).end();
+        const buf = Buffer.from(await r.arrayBuffer());
+        if (tileCache.size >= 400) tileCache.delete(tileCache.keys().next().value);
+        tileCache.set(key, buf);
+        return send(res, 200, "image/png", buf, { "Cache-Control": "public, max-age=86400" });
+      } catch { return res.writeHead(502).end(); }
+    }
+    if (p === "/api/map") return json(res, 200, magma.wmsLayers());
       if (p === "/api/events") return json(res, 200, hz.events(url.searchParams.get("village")));
       if (p === "/api/hazard") {
         if (limited("h:" + ip, 20, 60_000)) return json(res, 429, { error: "Terlalu banyak permintaan" });
