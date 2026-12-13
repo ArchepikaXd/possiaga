@@ -1,13 +1,16 @@
 {
   "name": "possiaga",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "PosSiaga: dari peringatan resmi MAGMA ke aksi dini di desa",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20" },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node src/server.mjs",
+    "login": "node cli.mjs login",
+    "harvest": "node cli.mjs harvest",
+    "seed": "node cli.mjs seed"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs"
+  "dependencies": { "leaflet": "1.9.4" }
 }

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PosSiaga: Siaran untuk Relawan</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header><h1>PosSiaga</h1><p id="sapa" class="sub"></p></header>
+  <main>
+    <p id="msg" class="err"></p>
+    <div id="arsip" class="stale" hidden>ARSIP/SIMULASI: ini latihan dari data arsip, bukan kondisi terkini.</div>
+    <div id="kartu" class="card"></div>
+    <section>
+      <h2>Teks siap sebar</h2>
+      <h3>WhatsApp</h3><pre id="wa" class="txt"></pre><button id="cwa" class="sec" type="button">Salin</button>
+      <h3>Naskah pengeras suara</h3><pre id="speaker" class="txt"></pre><button id="csp" class="sec" type="button">Salin</button>
+    </section>
+    <section class="card">
+      <h2>Konfirmasi</h2>
+      <label for="channel">Disampaikan lewat</label>
+      <select id="channel">
+        <option>Pengeras suara masjid/mushola</option><option>Grup WhatsApp warga</option>
+        <option>Keliling ke rumah warga</option><option>Radio komunitas</option><option>Lainnya</option>
+      </select>
+      <button id="ackBtn" type="button">Sudah saya sampaikan ke warga</button>
+      <p id="done" class="meta"></p>
+    </section>
+  </main>
+  <footer>Sumber data: MAGMA Indonesia, PVMBG. Aplikasi ini bukan kanal peringatan resmi PVMBG.</footer>
+  <script type="module" src="/relawan.js"></script>
+</body>
+</html>

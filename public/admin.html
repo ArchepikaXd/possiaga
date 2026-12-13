@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PosSiaga: Koordinator Desa</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header><h1>PosSiaga: Koordinator</h1><nav><a href="/">Beranda warga</a></nav></header>
+  <main>
+    <section id="login" class="card" hidden>
+      <form id="loginForm">
+        <label for="pw">Kata sandi koordinator</label>
+        <input id="pw" type="password" autocomplete="current-password" required>
+        <button type="submit">Masuk</button>
+        <p id="loginErr" class="err"></p>
+      </form>
+    </section>
+    <div id="panel" hidden>
+      <p id="msg" class="err"></p>
+      <div class="row"><span id="stat" class="meta"></span><button id="logout" class="sec" type="button">Keluar</button></div>
+      <section><h2>1. Pilih desa dan buat Paket Siaga</h2><div id="villages" class="list"></div></section>
+      <section><h2>2. Siaran dan rantai konfirmasi</h2><div id="broadcasts" class="list"></div><div id="detail" class="card" hidden></div></section>
+      <section><h2>Pembaruan resmi terbaru (CAP)</h2><div id="cap" class="list"></div></section>
+      <section class="card">
+        <h2>Tambah relawan</h2>
+        <form id="volForm"><label for="vsel">Desa</label><select id="vsel"></select>
+        <label for="vname">Nama relawan</label><input id="vname" type="text" maxlength="60" required><button type="submit">Tambah</button></form>
+        <h2>Tambah desa / pos</h2>
+        <form id="vilForm">
+          <label for="n1">Nama</label><input id="n1" type="text" maxlength="60" required>
+          <label for="n2">Kabupaten</label><input id="n2" type="text" maxlength="60" required>
+          <label for="n3">Provinsi</label><input id="n3" type="text" maxlength="60" required>
+          <label for="n4">Lintang (contoh -8.12)</label><input id="n4" type="number" step="any" required>
+          <label for="n5">Bujur (contoh 113.0)</label><input id="n5" type="number" step="any" required>
+          <label for="n6">Gunung api terpantau</label><select id="n6"></select>
+          <label for="n7">Jenis</label><select id="n7"><option>desa</option><option>pos pendakian</option><option>sekolah</option></select>
+          <button type="submit">Simpan</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <footer>Sumber data: MAGMA Indonesia, PVMBG. Aplikasi ini bukan kanal peringatan resmi PVMBG.</footer>
+  <script type="module" src="/admin.js"></script>
+</body>
+</html>

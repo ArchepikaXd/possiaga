@@ -3,20 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PosSiaga: Informasi Resmi Gunung Api</title>
+  <title>PosSiaga: dari peringatan resmi ke aksi dini desa</title>
+  <meta name="description" content="Informasi resmi MAGMA Indonesia yang diterjemahkan menjadi paket siaga untuk relawan desa.">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header>
     <h1>PosSiaga</h1>
-    <p class="sub">Informasi resmi gunung api untuk desa siaga</p>
+    <p class="sub">Dari peringatan resmi MAGMA ke aksi dini di desa</p>
+    <nav><a href="/admin.html">Masuk Koordinator Desa</a></nav>
   </header>
   <main>
-    <label for="pilih">Pilih gunung api</label>
-    <select id="pilih"></select>
-    <section id="kartu" aria-live="polite">Memuat data…</section>
+    <div id="mode" class="mode">Memuat…</div>
+    <section><h2>Ringkasan tingkat aktivitas gunung api</h2><div id="levels"></div></section>
+    <section>
+      <label for="desa">Desa / pos</label><select id="desa"></select>
+      <label for="gunung">Gunung api</label><select id="gunung"></select>
+      <div id="kartu" class="card" aria-live="polite">Memuat…</div>
+    </section>
+    <section>
+      <h2>Peta resmi</h2>
+      <div id="layers" class="row"></div>
+      <div id="map"></div>
+      <div id="legend" class="row"></div>
+      <p id="mapnote" class="meta"></p>
+    </section>
+    <section><h2>Peringatan CAP terbaru</h2><div id="cap" class="list"></div></section>
+    <section><h2>Laporan Khusus dan klarifikasi</h2><div id="press" class="list"></div></section>
   </main>
   <footer>Sumber data: MAGMA Indonesia, PVMBG. Aplikasi ini bukan kanal peringatan resmi PVMBG.</footer>
-  <script src="/app.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/app.js"></script>
 </body>
 </html>

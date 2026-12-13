@@ -1,83 +1,132 @@
-const $ = (id) => document.getElementById(id);
+import { $, el, wib, api, renderFacts, SOURCE, DISCLAIMER } from "/common.js";
 
-function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
+let map = null, group = null, villages = [], volcanoes = [], mapCfg = null;
+const overlays = [];
+
+async function init() {
+  const [st, vs, vl, mc] = await Promise.all([api("/api/state"), api("/api/villages"), api("/api/volcanoes"), api("/api/map")]);
+  villages = vs.items; volcanoes = vl.items.filter((i) => i.hasReport); mapCfg = mc;
+  const live = st.status.lastRefresh && Date.now() - Date.parse(st.status.lastRefresh) < 30 * 60e3;
+  const mode = $("mode");
+  mode.className = "mode " + (live ? "live" : "arsip");
+  mode.textContent = live
+    ? `Data langsung dari MAGMA, diperbarui ${wib(st.status.lastRefresh)}.`
+    : `Mode arsip: data MAGMA terakhir diambil ${wib(vl.fetchedAt)}. Bukan kondisi terkini.`;
+  renderLevels(vl);
+  const ds = $("desa"), gs = $("gunung");
+  ds.append(new Option("Tanpa desa (lihat gunung saja)", ""));
+  for (const v of villages) ds.append(new Option(`${v.name} (${v.kab})`, v.id));
+  for (const g of [...volcanoes].sort((a, b) => b.level - a.level || a.name.localeCompare(b.name)))
+    gs.append(new Option(`${g.name}: ${g.status}`, g.code));
+  ds.value = villages[0]?.id ?? "";
+  ds.addEventListener("change", syncVillage);
+  gs.addEventListener("change", refreshAll);
+  buildLayerControls();
+  syncVillage();
+  loadFeeds();
 }
 
-const wib = (iso) =>
-  new Date(iso).toLocaleString("id-ID", {
-    timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric",
-    hour: "2-digit", minute: "2-digit",
-  }) + " WIB";
-
-async function loadList() {
-  const d = await (await fetch("/api/volcanoes")).json();
-  const sel = $("pilih");
-  const items = d.items
-    .filter((i) => i.hasReport)
-    .sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
-  for (const i of items) {
-    const o = el("option", "", `${i.name} (${i.status})`);
-    o.value = i.code;
-    sel.appendChild(o);
-  }
-  const start = items.find((i) => i.code === "SMR") || items[0];
-  if (start) {
-    sel.value = start.code;
-    showCard(start.code);
-  } else {
-    $("kartu").textContent = "Belum ada data tersimpan.";
-  }
-  sel.addEventListener("change", () => showCard(sel.value));
+function syncVillage() {
+  const v = villages.find((x) => x.id === $("desa").value);
+  if (v) $("gunung").value = v.volcano;
+  refreshAll();
 }
 
-async function showCard(code) {
+function renderLevels(vl) {
+  const box = $("levels"); box.replaceChildren();
+  for (const lvl of [4, 3, 2, 1]) {
+    const names = vl.items.filter((i) => i.level === lvl).map((i) => i.name);
+    const row = el("div", "row chips");
+    row.append(el("span", `badge lv${lvl}`, `Level ${lvl}`));
+    row.append(el("span", "meta", lvl === 1 ? `${names.length} gunung api` : names.length ? names.join(", ") : "Tidak ada"));
+    box.append(row);
+  }
+}
+
+async function refreshAll() {
+  const code = $("gunung").value, vid = $("desa").value;
   const box = $("kartu");
-  box.textContent = "Memuat data…";
-  const r = await fetch(`/api/volcano/${encodeURIComponent(code)}`);
-  if (!r.ok) { box.textContent = "Data tidak tersedia."; return; }
-  const d = await r.json();
-  box.replaceChildren();
-
-  if (d.stale) {
-    box.appendChild(el("div", "stale",
-      `DATA ARSIP: diambil ${d.ageHours} jam lalu. Jangan dipakai sebagai kondisi terkini; periksa langsung di MAGMA Indonesia.`));
-  }
-  const head = el("div", "head");
-  head.appendChild(el("h2", "", `Gunung ${d.name}`));
-  head.appendChild(el("span", `badge lv${d.level}`, d.status));
-  box.appendChild(head);
-  box.appendChild(el("p", "meta", `Tingkat aktivitas berlaku sejak ${d.since}. ${d.location}`));
-
-  box.appendChild(el("h3", "", "Rekomendasi resmi (dikutip apa adanya)"));
-  box.appendChild(el("pre", "rekom", d.report.recommendation || "Tidak ada rekomendasi pada laporan terakhir."));
-  box.appendChild(el("p", "meta", `${d.report.period} Nomor laporan: ${d.report.noticenumber}`));
-
-  const det = el("details");
-  det.appendChild(el("summary", "", "Pengamatan visual dan kegempaan"));
-  det.appendChild(el("p", "", d.report.visual));
-  const ul = el("ul");
-  for (const q of d.report.quakes) ul.appendChild(el("li", "", q.trim()));
-  det.appendChild(ul);
-  box.appendChild(det);
-
-  if (d.report.magmaUrl.startsWith("https://magma.esdm.go.id/")) {
-    const a = el("a", "", "Buka laporan asli di MAGMA Indonesia");
-    a.href = d.report.magmaUrl;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    box.appendChild(a);
-  }
-
-  const prov = el("div", "prov");
-  prov.appendChild(el("p", "", "Sumber: MAGMA Indonesia, PVMBG"));
-  prov.appendChild(el("p", "", `Tingkat aktivitas diambil: ${wib(d.statusFetchedAt)}`));
-  prov.appendChild(el("p", "", `Laporan diambil: ${wib(d.reportFetchedAt)}`));
-  prov.appendChild(el("p", "", "Aplikasi ini bukan kanal peringatan resmi PVMBG."));
-  box.appendChild(prov);
+  try {
+    const d = await api(`/api/volcano/${encodeURIComponent(code)}${vid ? `?village=${encodeURIComponent(vid)}` : ""}`);
+    renderFacts(d, box);
+  } catch { box.textContent = "Data gunung ini belum tersedia."; }
+  updateMap(villages.find((x) => x.id === vid), volcanoes.find((x) => x.code === code));
 }
 
-loadList();
+function buildLayerControls() {
+  const box = $("layers");
+  mapCfg.layers.forEach((l, i) => {
+    const lab = el("label", "row");
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = i < 2;
+    cb.addEventListener("change", applyLayers);
+    lab.append(cb, el("span", "", l.label));
+    box.append(lab);
+    overlays.push({ cfg: l, cb, layer: null });
+  });
+}
+
+function applyLayers() {
+  if (!map) return;
+  const legend = $("legend"); legend.replaceChildren();
+  for (const o of overlays) {
+    if (o.cb.checked) {
+      if (!o.layer) {
+        o.layer = L.tileLayer.wms(mapCfg.base, { layers: o.cfg.name, format: "image/png", transparent: true, version: "1.1.1", opacity: 0.65, updateWhenIdle: true, keepBuffer: 1 });
+        o.layer.on("tileerror", () => { $("mapnote").textContent = "Sebagian lapisan belum tersedia atau gagal dimuat. " + noteText(); });
+      }
+      o.layer.addTo(map);
+      const img = document.createElement("img");
+      img.src = o.cfg.legend; img.alt = `Legenda ${o.cfg.label}`; img.loading = "lazy";
+      legend.append(img);
+    } else if (o.layer) map.removeLayer(o.layer);
+  }
+}
+
+const noteText = () => `Lapisan peta: ${SOURCE}, dimuat ${wib(new Date().toISOString())}. ${DISCLAIMER} Peta dasar © OpenStreetMap contributors.`;
+
+function updateMap(v, g) {
+  if (!map) {
+    map = L.map("map", { minZoom: 7, maxZoom: 14 });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors", maxZoom: 14 }).addTo(map);
+    group = L.layerGroup().addTo(map);
+    applyLayers();
+  }
+  group.clearLayers();
+  const pts = [];
+  if (g && Number.isFinite(g.lat)) {
+    L.circleMarker([g.lat, g.lon], { radius: 8, color: "#c0392b", fillOpacity: 0.9 }).bindTooltip(`Puncak G. ${g.name}`).addTo(group);
+    pts.push([g.lat, g.lon]);
+  }
+  if (v) {
+    L.circleMarker([v.lat, v.lon], { radius: 7, color: "#0b6bcb", fillOpacity: 0.9 }).bindTooltip(v.name).addTo(group);
+    pts.push([v.lat, v.lon]);
+  }
+  if (pts.length === 1) { map.setView(pts[0], 11); map.setMaxBounds(L.latLng(pts[0]).toBounds(200000)); }
+  else if (pts.length > 1) { const b = L.latLngBounds(pts); map.setMaxBounds(b.pad(8)); map.fitBounds(b.pad(0.4), { maxZoom: 12 }); }
+  $("mapnote").textContent = noteText();
+}
+
+async function loadFeeds() {
+  try {
+    const f = await api("/api/feed");
+    const cap = $("cap"); cap.replaceChildren();
+    for (const e of f.cap.entries) {
+      const row = el("div");
+      row.append(el("strong", "", e.title), el("div", "meta", `${wib(e.updated)}. ${e.summary}`));
+      if (e.link) { const a = el("a", "", "Lihat pesan CAP (XML)"); a.href = e.link; a.target = "_blank"; a.rel = "noopener noreferrer"; row.append(a); }
+      cap.append(row);
+    }
+    cap.append(el("p", "meta", `Sumber: ${SOURCE} (CAP). Diambil ${wib(f.cap.fetchedAt)}. ${DISCLAIMER}`));
+    const pr = $("press"); pr.replaceChildren();
+    for (const x of f.press.items) {
+      const row = el("div");
+      row.append(el("strong", "", x.title), el("div", "meta", `${wib(x.date)}${x.volcano ? ` · ${x.volcano}` : ""}`));
+      if (x.url) { const a = el("a", "", "Baca di sumber"); a.href = x.url; a.target = "_blank"; a.rel = "noopener noreferrer"; row.append(a); }
+      pr.append(row);
+    }
+    pr.append(el("p", "meta", `Sumber: ${SOURCE}. Diambil ${wib(f.press.fetchedAt)}. ${DISCLAIMER}`));
+  } catch { $("cap").textContent = "Belum tersedia."; }
+}
+
+init();
